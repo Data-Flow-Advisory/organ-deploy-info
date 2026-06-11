@@ -1,0 +1,17 @@
+{
+  "state": {
+    "commit_sha": "dc21c37c2ff00112233445566778899aabbccdd",
+    "commit_sha_short": "dc21c37",
+    "branch": "main",
+    "deployment_id": "dep-0042",
+    "environment": "production",
+    "build_time": "2026-06-10T13:25:00",
+    "deployed_at": "2026-06-10T13:30:00",
+    "source": "build_stamp"
+  },
+  "context": {
+    "previous_sha": "fd4893fa9aa0011223344556677889900aabbcc",
+    "announced_shas": ["fd4893fa9aa0011223344556677889900aabbcc"],
+    "prs": [2116, 2107, 2113, 2114]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "state": {
+    "commit_sha": "1a2b3c4d5e6f7890aabbccddeeff001122334455",
+    "commit_sha_short": "1a2b3c4",
+    "branch": "main",
+    "deployment_id": "dep-0001",
+    "environment": "production",
+    "build_time": "2026-06-10T10:55:00",
+    "deployed_at": "2026-06-10T11:00:00",
+    "source": "build_stamp"
+  },
+  "context": {
+    "previous_sha": null,
+    "announced_shas": [],
+    "prs": []
+  }
+}

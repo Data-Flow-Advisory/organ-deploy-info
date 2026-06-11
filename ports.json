@@ -1,0 +1,13 @@
+{
+  "organ": "organ-deploy-info",
+  "source_module": "discovery-engine/app/services/deploy_info.py",
+  "capability": "deploy-identity stamp/announce decision (is this build a new deploy worth recording + announcing, and what should the operator message say)",
+  "ports": {
+    "in": ["state (resolved deploy snapshot)", "context (previous_sha, announced_shas, prs)"],
+    "out": ["output.action (announce|stamp_only|skip)", "output.should_stamp", "output.should_announce", "output.message", "self_metric.confidence"]
+  },
+  "_checked": {
+    "corpus_checked": "2026-06-11",
+    "oss_checked": "2026-06-11"
+  }
+}

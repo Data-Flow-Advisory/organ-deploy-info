@@ -16,7 +16,14 @@ performs the writes the decision authorises.
 
 Signature: decide(state: dict, context: dict) -> dict
 Returns: {output, rationale, self_metric} with self_metric.confidence required.
+
+A thin CLI adapter (``python organ.py < input.json``) reads ``{state, context}``
+from stdin (or ``$ORGAN_INPUT``) and writes ``{output, rationale, self_metric}``
+to stdout, so the orchestrator can shell out to this organ like any other.
 """
+import json
+import os
+import sys
 from typing import Any, Dict, List, Optional
 
 UNKNOWN = "unknown"
@@ -258,3 +265,39 @@ def _compute_confidence(source: str, is_new_sha: bool,
         # judgement has no anchor. Trim a little.
         base *= 0.9
     return round(max(0.1, min(1.0, base)), 2)
+
+
+# ---------------------------------------------------------------------------
+# CLI adapter — stdin JSON in, stdout JSON out. Not part of the pure contract;
+# a convenience so the orchestrator can shell out: `python organ.py < in.json`.
+# ---------------------------------------------------------------------------
+
+def _read_input() -> Dict[str, Any]:
+    """Read ``{state, context}`` JSON from stdin, falling back to $ORGAN_INPUT."""
+    text = sys.stdin.read()
+    if not text.strip():
+        text = os.getenv("ORGAN_INPUT", "{}")
+    data = json.loads(text)
+    return data if isinstance(data, dict) else {}
+
+
+def main() -> int:
+    try:
+        data = _read_input()
+        result = decide(data.get("state") or {}, data.get("context") or {})
+        json.dump(result, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 0
+    except Exception as exc:  # fail-safe — the CLI must never crash silently.
+        json.dump({
+            "output": {"action": "skip", "should_stamp": False,
+                       "should_announce": False},
+            "rationale": "CLI fatal error: %s" % exc,
+            "self_metric": {"confidence": 0.0, "error": str(exc)},
+        }, sys.stdout, indent=2)
+        sys.stdout.write("\n")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

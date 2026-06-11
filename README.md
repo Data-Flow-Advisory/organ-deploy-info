@@ -156,6 +156,16 @@ See `samples/`:
 python samples/usage_example.py
 ```
 
+## CLI (orchestrator shell-out)
+
+The organ ships a thin CLI adapter so the orchestrator can shell out to it like
+any other organ. It reads `{state, context}` JSON from stdin (or `$ORGAN_INPUT`)
+and writes `{output, rationale, self_metric}` to stdout:
+
+```bash
+python organ.py < samples/new_deploy_announce.json
+```
+
 ## Tests
 
 ```bash
@@ -164,7 +174,7 @@ python -m pytest test_organ.py -v
 
 Coverage: return shape, empty/unknown state, reboot detection, first-deploy
 stamping, redeploy announcement, dedup, PR formatting + truncation, source-driven
-confidence, determinism, and input non-mutation.
+confidence, determinism, input non-mutation, and the CLI adapter round-trip.
 
 ## Integration with the orchestrator
 

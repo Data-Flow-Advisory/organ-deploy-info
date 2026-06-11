@@ -4,6 +4,7 @@ Verifies the pure-function contract: deterministic, no side effects,
 handles empty state, returns the required {output, rationale, self_metric}
 shape with a confidence in [0, 1].
 """
+import os
 import unittest
 
 from organ import decide
@@ -212,6 +213,40 @@ class TestRobustInputs(unittest.TestCase):
         sha = "0123456789abcdef" * 2 + "01234567"
         result = decide({"commit_sha": sha, "source": "git"}, {})
         self.assertEqual(result["output"]["commit_sha_short"], sha[:7])
+
+
+class TestCliAdapter(unittest.TestCase):
+    """The stdin→stdout CLI adapter for orchestrator shell-out."""
+
+    def _run_cli(self, payload):
+        import json
+        import subprocess
+        import sys
+
+        proc = subprocess.run(
+            [sys.executable, "organ.py"],
+            input=json.dumps(payload),
+            capture_output=True,
+            text=True,
+            cwd=os.path.dirname(os.path.abspath(__file__)),
+        )
+        return proc.returncode, json.loads(proc.stdout)
+
+    def test_cli_round_trips_a_sample_shape(self):
+        rc, result = self._run_cli({
+            "state": _build(sha="d" * 40, short="ddddddd"),
+            "context": {"previous_sha": "e" * 40, "prs": [2116, 2107]},
+        })
+        self.assertEqual(rc, 0)
+        self.assertEqual(set(result), {"output", "rationale", "self_metric"})
+        self.assertEqual(result["output"]["action"], "announce")
+        self.assertEqual(result["output"]["prs"], [2107, 2116])
+
+    def test_cli_empty_stdin_is_fail_safe(self):
+        rc, result = self._run_cli({})
+        self.assertEqual(rc, 0)
+        self.assertIn("output", result)
+        self.assertLessEqual(result["self_metric"]["confidence"], 1.0)
 
 
 if __name__ == "__main__":

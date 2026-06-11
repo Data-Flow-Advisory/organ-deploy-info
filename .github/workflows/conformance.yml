@@ -146,12 +146,21 @@ jobs:
               elif isinstance(node, ast.ImportFrom):
                   imports.append(node.module)
 
-          stdlib_allowed = {'typing'}
+          stdlib_allowed = {'typing', 'json', 'os', 'sys'}
           external = [imp for imp in imports if imp and imp not in stdlib_allowed]
 
           assert not external, f'Non-stdlib imports found: {external}'
           print(f'Pure organ: stdlib-only (imports: {imports})')
           "
+
+      - name: Exercise CLI adapter against samples
+        run: |
+          set -euo pipefail
+          for sample in samples/*.json; do
+            name="$(basename "$sample")"
+            python organ.py < "$sample" | python -m json.tool > /dev/null
+            echo "CLI OK: $name"
+          done
 
       - name: Summary
         run: |

@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {"name": "commit_sha", "type": "string", "required": false},
+    {"name": "commit_sha_short", "type": "string", "required": false},
+    {"name": "source", "type": "string", "required": false},
+    {"name": "deployed_at", "type": "string", "required": false}
+  ],
+  "outputs": [
+    {"name": "action", "type": "string"},
+    {"name": "should_stamp", "type": "boolean"},
+    {"name": "should_announce", "type": "boolean"},
+    {"name": "is_new_sha", "type": "boolean"},
+    {"name": "commit_sha", "type": "string"},
+    {"name": "commit_sha_short", "type": "string"},
+    {"name": "previous_sha", "type": "string"},
+    {"name": "prs", "type": "array"},
+    {"name": "message", "type": "string"}
+  ]
+}

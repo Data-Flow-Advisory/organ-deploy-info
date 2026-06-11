@@ -176,6 +176,41 @@ Coverage: return shape, empty/unknown state, reboot detection, first-deploy
 stamping, redeploy announcement, dedup, PR formatting + truncation, source-driven
 confidence, determinism, input non-mutation, and the CLI adapter round-trip.
 
+## Ports (connection standard)
+
+`ports.json` is the machine-readable wiring manifest the orchestrator uses to
+connect this organ to others. It declares the `state` keys `decide()` reads
+(`inputs`) and the keys it writes under `output` (`outputs`), each mapped to a
+type from the `types.json` vocabulary:
+
+| Direction | Name | Type | Required |
+|-----------|------|------|----------|
+| input | `commit_sha` | string | no |
+| input | `commit_sha_short` | string | no |
+| input | `source` | string | no |
+| input | `deployed_at` | string | no |
+| output | `action` | string | — |
+| output | `should_stamp` | boolean | — |
+| output | `should_announce` | boolean | — |
+| output | `is_new_sha` | boolean | — |
+| output | `commit_sha` | string | — |
+| output | `commit_sha_short` | string | — |
+| output | `previous_sha` | string (nullable) | — |
+| output | `prs` | array | — |
+| output | `message` | string | — |
+
+All inputs are `required: false` because `decide()` fail-safes on empty
+`state` (`{}` → `skip`). `context.*` keys (`previous_sha`, `announced_shas`,
+`prs`) are caller-side prior-state, **not** ports. `previous_sha` is emitted
+as a string or `null`; it is typed `string` in the vocabulary.
+
+`types.json` is vendored from the orchestrator's canonical vocabulary
+(unreachable from CI at authoring time); reconcile when that publishes a
+fetchable `types.json`. `check_ports.py` (run in the conformance workflow)
+asserts `ports.json` parses, every type exists in the vocabulary, and the
+declared names exactly match what `decide()` reads from `state` / writes
+under `output`.
+
 ## Integration with the orchestrator
 
 1. The orchestrator (or a deploy hook) resolves the deploy snapshot and reads

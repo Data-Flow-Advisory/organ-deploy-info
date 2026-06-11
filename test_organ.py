@@ -249,5 +249,23 @@ class TestCliAdapter(unittest.TestCase):
         self.assertLessEqual(result["self_metric"]["confidence"], 1.0)
 
 
+class TestPortsManifest(unittest.TestCase):
+    """Pin the ports.json connection manifest in the unit suite too.
+
+    The conformance workflow runs ``check_ports.py`` directly; this mirrors
+    the gate so a local ``pytest test_organ.py`` also catches a ports/organ
+    drift (e.g. a new ``state.get`` read or output key without a port).
+    """
+
+    def test_check_ports_passes(self):
+        import check_ports
+        # check_ports.main() calls sys.exit(1) via _fail on any violation;
+        # a clean run returns None without raising SystemExit.
+        try:
+            check_ports.main()
+        except SystemExit as exc:  # pragma: no cover - only on a real failure
+            self.fail("check_ports.py reported a violation (exit %s)" % exc.code)
+
+
 if __name__ == "__main__":
     unittest.main()

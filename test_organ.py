@@ -249,5 +249,93 @@ class TestCliAdapter(unittest.TestCase):
         self.assertLessEqual(result["self_metric"]["confidence"], 1.0)
 
 
+class TestPortsManifest(unittest.TestCase):
+    """The typed-ports manifest (the Lego stud) and its vocabulary binding.
+
+    Mirrors check_ports.py so the contract is also enforced under pytest.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        from pathlib import Path
+
+        here = Path(__file__).parent
+        with open(here / "ports.json") as f:
+            cls.ports = json.load(f)
+        with open(here / "types.json") as f:
+            cls.vocab = json.load(f)["types"]
+
+    def test_ports_json_shape(self):
+        for side in ("inputs", "outputs"):
+            self.assertIn(side, self.ports)
+            self.assertIsInstance(self.ports[side], list)
+            self.assertTrue(self.ports[side], "%s is empty" % side)
+        for p in self.ports["inputs"]:
+            self.assertIn("name", p)
+            self.assertIn("type", p)
+            self.assertIsInstance(p["required"], bool)
+        for p in self.ports["outputs"]:
+            self.assertIn("name", p)
+            self.assertIn("type", p)
+
+    def test_every_port_type_in_vocabulary(self):
+        for side in ("inputs", "outputs"):
+            for p in self.ports[side]:
+                self.assertIn(p["type"], self.vocab,
+                              "type %s not in vocabulary" % p["type"])
+                self.assertIsInstance(self.vocab[p["type"]].get("schema"), dict)
+
+    def _type_fields(self, side):
+        fields = set()
+        for p in self.ports[side]:
+            fields |= set(self.vocab[p["type"]]["schema"].keys())
+        return fields
+
+    def test_decide_reads_only_declared_input_fields(self):
+        import ast
+        from pathlib import Path
+
+        src = (Path(__file__).parent / "organ.py").read_text()
+        tree = ast.parse(src)
+        read = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Subscript) and isinstance(node.value, ast.Name) \
+                    and node.value.id == "state":
+                sl = node.slice
+                if isinstance(sl, ast.Index):  # py3.8
+                    sl = sl.value
+                if isinstance(sl, ast.Constant) and isinstance(sl.value, str):
+                    read.add(sl.value)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                    and node.func.attr == "get" \
+                    and isinstance(node.func.value, ast.Name) \
+                    and node.func.value.id == "state" and node.args:
+                a0 = node.args[0]
+                if isinstance(a0, ast.Constant) and isinstance(a0.value, str):
+                    read.add(a0.value)
+        self.assertTrue(read, "decide reads no literal state keys")
+        self.assertTrue(read.issubset(self._type_fields("inputs")),
+                        "decide reads state keys not declared by an input type: %s"
+                        % sorted(read - self._type_fields("inputs")))
+
+    def test_decide_writes_exactly_declared_output_fields(self):
+        import json
+        from pathlib import Path
+
+        here = Path(__file__).parent
+        written = set()
+        cases = []
+        for sample in sorted((here / "samples").glob("*.json")):
+            with open(sample) as f:
+                data = json.load(f)
+            cases.append((data.get("state", {}), data.get("context", {})))
+        cases.append(({}, {}))
+        cases.append(({"commit_sha": "unknown"}, {}))
+        for state, context in cases:
+            written |= set(decide(state, context)["output"].keys())
+        self.assertEqual(written, self._type_fields("outputs"))
+
+
 if __name__ == "__main__":
     unittest.main()

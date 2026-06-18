@@ -1,0 +1,9 @@
+{
+  "_README": "Typed ports manifest (the Lego stud). See CONNECTORS.md in the orchestrator repo. The composer wires producer.output -> consumer.input by matching `type`; two ports connect iff their `type` matches a name in types.json. Granularity note: this organ consumes ONE domain object (a DeployInfo) and produces ONE (a DeployDecision), mirroring the one-object-per-port shape of the CONNECTORS Blueprint example. It uses a FLATTENED-state convention — `state` IS the DeployInfo (its keys are commit_sha, source, ... at the top level), not nested under a `deploy_info` key — and `output` IS the DeployDecision. The conformance check therefore verifies the organ reads the input type's schema fields from `state` and writes the output type's schema fields to `output`.",
+  "inputs": [
+    {"name": "deploy_info", "type": "DeployInfo", "required": true}
+  ],
+  "outputs": [
+    {"name": "deploy_decision", "type": "DeployDecision"}
+  ]
+}

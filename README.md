@@ -187,6 +187,62 @@ confidence, determinism, input non-mutation, and the CLI adapter round-trip.
 Keeping the decision pure lets it run in CI, be unit-tested without a database,
 and compose with other organs (e.g. fan-out across multiple environments).
 
+## Ports (the connection standard)
+
+Per [`CONNECTORS.md`](https://github.com/Data-Flow-Advisory/orchestrator/blob/feat/drift-gate/CONNECTORS.md)
+this organ ships a typed `ports.json` — the Lego *stud* that lets the composer
+wire it to other organs by **type**, with no hand-written adapter:
+
+```json
+{
+  "inputs":  [{"name": "deploy_info", "type": "DeployInfo", "required": true}],
+  "outputs": [{"name": "deploy_decision", "type": "DeployDecision"}]
+}
+```
+
+- **Input** — a single `DeployInfo`: the resolved deploy-identity snapshot
+  (`commit_sha`, `source`, `deployed_at`, …). An upstream IO organ that reads
+  the build-stamp / Railway env / git produces it.
+- **Output** — a single `DeployDecision`: the stamp/announce verdict + message.
+  A downstream IO organ consumes it to write the `PlatformEvent` and fire the
+  operator alert.
+
+**Granularity & convention.** Ports are declared one-domain-object-per-port
+(matching the `Blueprint` example in `CONNECTORS.md`), not field-by-field —
+scalar-per-field ports would force a dozen one-off types into the shared
+vocabulary, which the standard forbids ("sprawl defeats the standard"). This
+organ uses a *flattened-state* convention: `state` **is** the `DeployInfo` (its
+keys sit at the top level, not nested under a `deploy_info` key) and `output`
+**is** the `DeployDecision`. The conformance check accounts for this by
+verifying the organ reads the input type's **schema fields** from `state` and
+writes the output type's **schema fields** to `output`.
+
+### Proposed vocabulary additions
+
+No existing type in `types.json` fit a deploy-identity snapshot or a
+stamp/announce verdict, so this PR **proposes two new types** — `DeployInfo`
+and `DeployDecision` (see `types.json` `_proposed`). New types are *reviewed,
+not minted freely*; this PR proposes them for the shared
+`orchestrator/types.json`. The bundled `types.json` here is a **pinned snapshot**
+of the upstream vocabulary (`feat/drift-gate`, blob `97479ad`) plus these two
+proposals, vendored so the conformance check stays hermetic (stdlib-only, no
+network) — re-sync when the upstream vocabulary changes.
+
+### Ports conformance
+
+`check_ports.py` (run in CI and under `test_organ.py::TestPortsManifest`)
+asserts:
+
+1. `ports.json` parses and has the standard shape.
+2. Every port `type` exists in the vocabulary (`types.json`).
+3. `decide` reads only the declared input type's fields from `state`, and
+   writes exactly the declared output type's fields to `output` — sampled
+   against `samples/` and the fail-safe (empty / unknown-SHA) branches.
+
+```bash
+python check_ports.py
+```
+
 ## License
 
 Part of the Data-Flow-Advisory platform. See parent repo for license.
